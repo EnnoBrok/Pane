@@ -52,7 +52,7 @@ input { user-select: text; }
   transition: background-color .3s var(--ease);
   -webkit-app-region: drag;
 }
-#tabs { display: flex; gap: 2px; min-width: 0; }
+#tabs { display: flex; gap: 2px; min-width: 0; margin-right: 24px; overflow-x: auto; scrollbar-width: none; }
 .tab {
   -webkit-app-region: no-drag;
   display: flex; align-items: center; gap: 8px;
@@ -74,6 +74,12 @@ input { user-select: text; }
 }
 .tab:hover .close, .tab.active .close { opacity: 1; }
 .tab .close:hover { background: var(--hover); color: var(--text); }
+/* many tabs: icons only, except for the active one (app.js fitTabs) */
+#tabs.tight .tab { flex: none; }
+#tabs.tight .tab.active { width: 140px; }
+#tabs.tight .tab:not(.active) { position: relative; width: 34px; padding: 0; justify-content: center; }
+#tabs.tight .tab:not(.active) :is(.label, .close) { display: none; }
+#tabs.tight .tab:not(.active) .count { position: absolute; top: 1px; right: 1px; min-width: 13px; height: 13px; padding: 0 3px; font-size: 9px; }
 .tab .count, .badge {
   display: grid; place-items: center; flex: none;
   min-width: 16px; height: 16px; padding: 0 5px; border-radius: 8px;
@@ -95,6 +101,7 @@ input { user-select: text; }
 #find button { display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-sm); color: var(--muted); }
 #find button:hover { background: var(--hover); color: var(--text); }
 body.frame #find { height: 24px; }
+@media (max-width: 760px) { #find input { width: 96px; } }
 
 .ticon { width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
 .ticon img { width: 16px; height: 16px; object-fit: contain; }
@@ -121,7 +128,7 @@ body.frame #find { height: 24px; }
   background: transparent; border: 1px solid transparent; border-radius: var(--r-lg);
   outline: none; transition: background-color .15s, border-color .15s;
 }
-#q::placeholder { color: var(--muted); opacity: .6; }
+#q::placeholder { color: var(--muted); }
 #q:focus::placeholder { opacity: 0; }
 #q:focus, #q:not(:placeholder-shown) { background: var(--plate); border-color: var(--line); }
 
@@ -196,7 +203,7 @@ section + section { margin-top: 40px; }
 .grid.compact .tile.open .icon::after { bottom: -5px; }
 .grid.compact .tile .badge { top: -4px; right: -6px; min-width: 16px; height: 16px; font-size: 10px; }
 
-.pin-hint { margin: 28px 0 0; text-align: center; font-size: 12px; color: var(--muted); opacity: .8; }
+.pin-hint { margin: 28px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
 .pin-hint b { font-weight: 500; color: var(--text); }
 
 .empty { text-align: center; color: var(--muted); line-height: 1.6; }
@@ -221,12 +228,12 @@ section + section { margin-top: 40px; }
 .shot {
   position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; margin-bottom: 10px;
   border-radius: var(--r-lg); overflow: hidden; background: var(--plate);
-  box-shadow: inset 0 0 0 1px var(--line);
   transition: transform .2s var(--ease), box-shadow .2s var(--ease);
 }
-.tile:hover .shot { box-shadow: inset 0 0 0 1px var(--line), 0 8px 24px rgba(0,0,0,.12); }
+.tile:hover .shot { box-shadow: 0 8px 24px rgba(0,0,0,.12); }
 .tile:active .shot { transform: scale(.985); }
-.shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.shot > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.shot::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--line); }   /* over the image: a white page needs an edge too */
 .shot .icon { margin: 0; }
 .cap { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 2px; }
 .cap .name { flex: 1; min-width: 0; -webkit-line-clamp: 1; text-align: left; }
@@ -269,20 +276,19 @@ dialog .body { overflow-y: auto; padding: 0 12px 14px; }
 dialog section { margin-top: 14px; }
 dialog section + section { margin-top: 22px; }
 dialog h3 { margin: 0 8px 2px; font-size: 12px; font-weight: 500; color: var(--muted); }
-dialog .note { margin: 0 8px 8px; font-size: 12px; color: var(--muted); opacity: .8; }
+dialog .note { margin: 0 8px 8px; font-size: 12px; color: var(--muted); }
 .row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: var(--r); }
 .row:hover { background: var(--hover); }
 .ricon { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 5px; font-size: 11px; }
 .ricon img { width: 16px; height: 16px; object-fit: contain; }
 .r-main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .r-sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
-.act { padding: 3px 10px; border-radius: var(--r-sm); color: var(--muted); opacity: 0; transition: opacity .12s, background-color .12s; }
-.row:hover .act, .act:focus-visible { opacity: 1; }
+.act { padding: 3px 10px; border-radius: var(--r-sm); color: var(--muted); transition: background-color .12s, color .12s; }
+.row:hover .act { color: var(--text); }
 .act:hover { background: var(--active); color: var(--text); }
 
 /* ---------- find network apps ---------- */
 
-#discover .act { opacity: 1; }
 #discover .act:disabled { opacity: .6; background: none; }
 .bar { height: 3px; margin: 8px 8px 14px; border-radius: 2px; background: var(--plate); overflow: hidden; }
 .bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s var(--ease); }

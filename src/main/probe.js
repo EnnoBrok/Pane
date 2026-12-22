@@ -43,6 +43,12 @@ function decodeEntities(s) {
     .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ');
 }
 
+// "(3) Inbox": the count becomes a badge, the title is shown without it.
+function unread(title) {
+  const m = /^\s*[([](\d{1,5})\+?[)\]]\s*/.exec(title || '');
+  return m ? { count: Number(m[1]), title: title.slice(m[0].length) } : { count: 0, title };
+}
+
 function classify(res) {
   const ct = String(res.headers['content-type'] || '').toLowerCase();
   let kind = 'other';
@@ -52,6 +58,7 @@ function classify(res) {
   else if (res.status >= 300 && res.status < 400) kind = 'html';
   const m = res.body.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   let title = m ? decodeEntities(m[1].trim().replace(/\s+/g, ' ')) : '';
+  title = unread(title).title || title;   // a tile's name must not carry a count that goes stale
   if (res.status >= 400) title = '';
   return { kind, title, status: res.status };
 }
@@ -105,4 +112,4 @@ async function probe(host, port, timeout = 1500) {
   return { proto, ...classify(res), url: `${proto}://${host}:${port}/`, body: res.body };
 }
 
-module.exports = { probe, probeUrl };
+module.exports = { probe, probeUrl, unread };

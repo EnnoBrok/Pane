@@ -7,7 +7,7 @@ const { pathToFileURL } = require('node:url');
 const { execFile, spawn } = require('node:child_process');
 const treeKill = require('tree-kill');
 const { listListeners } = require('./scanner');
-const { probe } = require('./probe');
+const { probe, unread } = require('./probe');
 const icons = require('./icons');
 const netapps = require('./netapps');
 const passwords = require('./passwords');
@@ -440,11 +440,6 @@ function layoutWindow(t) {
 }
 function relayout(t) { if (t.host) layoutWindow(t); else layout(); }
 
-// "(3) Inbox": the count becomes a badge, the title is shown without it.
-function unread(title) {
-  const m = /^\s*[([](\d{1,5})\+?[)\]]\s*/.exec(title || '');
-  return m ? { count: Number(m[1]), title: title.slice(m[0].length) } : { count: 0, title };
-}
 function windowTitle(t) {
   const name = t.label || t.title || 'Pane';
   return t.count ? `(${t.count}) ${name}` : name;

@@ -9,7 +9,21 @@ function esc(s) {
 function hue(s) {
   let h = 0;
   for (const c of String(s || '')) h = (h * 31 + c.codePointAt(0)) >>> 0;
+  // Mix the bits: keys like "node:3001" and "node:3002" must not end up in the same color.
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  h = (h ^ (h >>> 16)) >>> 0;
   return h % 360;
+}
+
+// Replaces an element's content only when it differs, so a redraw keeps focus,
+// hover and a click in progress. Returns whether it did.
+const drawn = new WeakMap();
+function setHtml(el, html) {
+  if (drawn.get(el) === html) return false;
+  drawn.set(el, html);
+  el.innerHTML = html;
+  return true;
 }
 
 // The app's icon, or its first letter on a color derived from its key.
@@ -66,6 +80,30 @@ function shade(color, dark) {
   return `rgb(${f(r)},${f(g)},${f(b)})`;
 }
 
+const rgbOf = (color) => (color.startsWith('#') ? color.slice(1).match(/../g).map(x => parseInt(x, 16)) : color.match(/\d+/g).map(Number));
+function luminance(rgb) {
+  const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a, b) {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+// Text colors for a bar in an app's color: the fixed greys of the launcher vanish
+// on a red or mid-grey bar. Full black or white where the normal text is too weak;
+// the muted color is the text faded towards the bar as far as it stays readable.
+function barColors(bar, dark) {
+  const bg = rgbOf(bar);
+  let text = dark ? [233, 234, 238] : [28, 29, 33];
+  if (contrast(text, bg) < 7) text = dark ? [255, 255, 255] : [0, 0, 0];
+  let muted = text;
+  for (let share = 0.6; share < 1; share += 0.05) {
+    const c = text.map((v, i) => Math.round(v * share + bg[i] * (1 - share)));
+    if (contrast(c, bg) >= 4.5) { muted = c; break; }
+  }
+  return { text: `rgb(${text})`, muted: `rgb(${muted})` };
+}
+
 let lastChrome = '';
 function applyTheme(theme) {
   const dark = theme ? theme.dark : systemDark();
@@ -75,6 +113,8 @@ function applyTheme(theme) {
   root.style.setProperty('--page', page);
   root.style.setProperty('--bar', bar);
   root.dataset.theme = dark ? 'dark' : 'light';
+  const own = theme ? barColors(bar, dark) : null;   // the launcher keeps the colors of style.css
+  for (const k of ['text', 'muted']) { if (own) root.style.setProperty(`--${k}`, own[k]); else root.style.removeProperty(`--${k}`); }
   if (bar + dark !== lastChrome) {
     lastChrome = bar + dark;
     window.pane.setChromeColor(bar, dark ? 'light' : 'dark');   // window buttons follow the bar

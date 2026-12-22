@@ -83,7 +83,9 @@ AppImages need `libfuse2`. Debian 13 ships only fuse3, so either install
   footer links.
 - The chrome samples the top 6 pixel rows of the visible app every 1.5 s and
   after each load, and tints the tab bar or title strip to the page's color,
-  so the app seems to own the window. The window title follows the app.
+  so the app seems to own the window; the text on it is kept readable on any
+  color. The window title follows the app. When the tabs no longer fit, the
+  inactive ones shrink to their icons and the strip scrolls with the wheel.
 - When a page fails to load (server stopped), the tab shows "isn't responding"
   instead of a blank page and reloads by itself as soon as the scanner sees
   the server again.
@@ -219,7 +221,8 @@ AppImages need `libfuse2`. Debian 13 ships only fuse3, so either install
   tabs, Alt+←/→ and the mouse thumb buttons navigate, Ctrl+F find in page
   (in the bar; Enter/Shift+Enter next/previous), Ctrl +/−/0 zoom, F5 and
   Ctrl+R reload, Ctrl+Shift+R and Ctrl+F5 hard reload (clears the app's HTTP
-  cache, keeps cookies), F12 DevTools. On home, typing anywhere searches.
+  cache, keeps cookies), F12 DevTools. On home, typing anywhere searches and
+  the arrow keys move between the apps.
 - The windows have no native frame: the tab bar (or title strip) is the title
   bar, and the OS window buttons are drawn on top of it in the app's colors
   via `titleBarOverlay`. Only one instance runs; starting it again focuses it.

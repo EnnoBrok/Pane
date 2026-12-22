@@ -98,10 +98,14 @@ function renderHome() {
 
   $('#home').dataset.layout = view.layout;
   $('.apps').classList.toggle('has-pins', hasPins);
+  // Tiles that change are built anew: the focused one, and the cursor in a name being edited, are put back.
+  const focused = document.activeElement?.closest?.('.tile')?.dataset.id;
+  const edited = document.querySelector('.rename');
+  const caret = edited && [edited.selectionStart, edited.selectionEnd];
   rendering = true;
-  $('#pinned').innerHTML = p.map(a => tile(a, view.layout)).join('');
-  $('#local').innerHTML = l.map(a => tile(a, restLayout)).join('');
-  $('#net').innerHTML = n.map(a => tile(a, restLayout)).join('');
+  setHtml($('#pinned'), p.map(a => tile(a, view.layout)).join(''));
+  setHtml($('#local'), l.map(a => tile(a, restLayout)).join(''));
+  setHtml($('#net'), n.map(a => tile(a, restLayout)).join(''));
   rendering = false;
   $('#pinned').className = `grid ${view.layout}`;
   $('#local').className = $('#net').className = `grid ${restLayout}`;
@@ -124,6 +128,9 @@ function renderHome() {
   if (input) {
     input.focus();
     if (rename.fresh) { input.select(); rename.fresh = false; }
+    else if (caret && input !== edited) input.setSelectionRange(...caret);
+  } else if (focused && document.activeElement === document.body) {
+    [...document.querySelectorAll('.tile')].find(x => x.dataset.id === focused)?.focus();
   }
   if (view.layout === 'previews' && tabState.active === 'home') {
     const shown = hasPins ? p : [...l, ...n];
@@ -143,7 +150,7 @@ function renderFooter() {
   if (logins.entries.length) parts.push(`<button data-manage="logins">${plural(logins.entries.length, 'saved login')}</button>`);
   if (perms.length) parts.push(`<button data-manage="permissions">${plural(perms.length, 'permission')}</button>`);
   parts.push('<button data-discover>Find network apps</button>');
-  $('#links').innerHTML = parts.join('<span>·</span>');
+  setHtml($('#links'), parts.join('<span>·</span>'));
   for (const b of document.querySelectorAll('#views button')) b.classList.toggle('on', b.dataset.layout === view.layout);
 }
 
@@ -178,13 +185,13 @@ function renderDiscover() {
   $('#d-busy').hidden = !discovering;
   $('#d-again').disabled = discovering;
   $('#d-empty').hidden = discovering || list.length > 0;
-  $('#d-list').innerHTML = list.map(f => `
+  setHtml($('#d-list'), list.map(f => `
     <div class="row" data-url="${esc(f.url)}">
       ${iconHtml('', f.title, f.url, 'ricon')}
       <span class="r-main" title="${esc(f.title)}">${esc(f.title)}</span>
       <span class="r-sub" title="${esc(f.url)}">${esc(f.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</span>
       ${added.has(f.url) ? '<button class="act" disabled>Added</button>' : '<button class="act" data-act="add">Add</button>'}
-    </div>`).join('');
+    </div>`).join(''));
 }
 
 api.onDiscoverProgress(({ f, text }) => {
@@ -215,23 +222,23 @@ function renderManage() {
       <span class="r-sub">:${esc(s.port)}${s.kind === 'api' ? ' · API' : ''}</span>
       <button class="act" data-act="${act}">${label}</button>
     </div>`;
-  $('#m-services').innerHTML = services.map(s => row(s, 'open', 'Open')).join('');
-  $('#m-hidden').innerHTML = hiddenList.map(s => row(s, 'show', 'Show')).join('');
-  $('#m-logins').innerHTML = logins.entries.map(e => `
+  setHtml($('#m-services'), services.map(s => row(s, 'open', 'Open')).join(''));
+  setHtml($('#m-hidden'), hiddenList.map(s => row(s, 'show', 'Show')).join(''));
+  setHtml($('#m-logins'), logins.entries.map(e => `
     <div class="row" data-login="${esc(e.id)}">
       <span class="r-main">${esc(e.username || '(no username)')}</span>
       <span class="r-sub">${esc(e.origin)}</span>
       <button class="act" data-act="forget">Forget</button>
-    </div>`).join('');
+    </div>`).join(''));
   $('#m-backend').textContent = `Passwords are stored ${logins.backend}.`;
   const PERM_NAMES = { camera: 'Camera', microphone: 'Microphone', geolocation: 'Location', 'display-capture': 'Screen recording',
                        'clipboard-read': 'Clipboard', midi: 'MIDI', midiSysex: 'MIDI', 'idle-detection': 'Idle detection', openExternal: 'Other programs' };
-  $('#m-perms').innerHTML = perms.map(x => `
+  setHtml($('#m-perms'), perms.map(x => `
     <div class="row" data-origin="${esc(x.origin)}" data-perm="${esc(x.permission)}">
       <span class="r-main">${esc(PERM_NAMES[x.permission] || x.permission)} · ${x.allowed ? 'allowed' : 'blocked'}</span>
       <span class="r-sub">${esc(x.origin.replace(/^https?:\/\//, ''))}</span>
       <button class="act" data-act="unperm">Forget</button>
-    </div>`).join('');
+    </div>`).join(''));
   $('[data-sec="services"]').hidden = !services.length;
   $('[data-sec="hidden"]').hidden = !hiddenList.length;
   $('[data-sec="logins"]').hidden = !logins.entries.length;
@@ -264,13 +271,14 @@ let shownTab = 'home';
 function renderTabs() {
   const { active, tabs } = tabState;
   if (active !== shownTab) { shownTab = active; finder.close(); }   // find belongs to the page it was opened on
-  $('#tabs').innerHTML = tabs.map(t => `
+  const strip = $('#tabs');
+  setHtml(strip, tabs.map(t => `
     <div class="tab${t.id === active ? ' active' : ''}" data-tab="${esc(t.id)}" title="${esc(t.title)}">
       ${t.loading ? '<span class="spin"></span>' : iconHtml(t.icon, t.title, t.key, 'ticon')}
       <span class="label">${esc(t.title || t.url)}</span>
       ${t.count ? `<span class="count">${t.count > 99 ? '99+' : t.count}</span>` : ''}
       <button class="close" data-close="${esc(t.id)}" title="Close (Ctrl+W)">${CLOSE_ICON}</button>
-    </div>`).join('');
+    </div>`).join(''));
   setBadge(tabs.reduce((sum, t) => sum + (t.count || 0), 0));
   $('.tab.home').classList.toggle('active', active === 'home');
   $('.tab.home').hidden = !tabs.length;   // nothing open: the bar is a title bar with the name
@@ -279,7 +287,27 @@ function renderTabs() {
   $('#home').hidden = !!t;
   showStatus(t);
   applyTheme(t ? t.theme : null);
+  fitTabs();
 }
+
+// Too many tabs for the bar: the inactive ones shrink to their icons, and the strip scrolls once those don't fit either.
+const TIGHT_TAB = 112;   // px per tab below which only a letter or two of its title would show
+let fitted = '';
+function fitTabs() {
+  const strip = $('#tabs');
+  const count = tabState.tabs.length;
+  const find = $('#find');
+  const bar = $('#tabbar');
+  const style = getComputedStyle(bar);
+  const room = bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 34 - 24   // home button, a bit to drag the window by
+    - (find.hidden ? 0 : find.offsetWidth + 2);
+  strip.classList.toggle('tight', count > 0 && room / count < TIGHT_TAB);
+  const now = `${tabState.active} ${count} ${room}`;
+  if (now !== fitted) { fitted = now; strip.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+}
+new ResizeObserver(fitTabs).observe($('#tabbar'));
+new ResizeObserver(fitTabs).observe($('#find'));
+$('#tabs').addEventListener('wheel', (e) => { $('#tabs').scrollLeft += e.deltaY || e.deltaX; }, { passive: true });
 
 // Tabs switch on press, like desktop tab strips; closing waits for the click.
 $('#tabbar').addEventListener('mousedown', (e) => {
@@ -366,6 +394,21 @@ function commitRename() {
 document.addEventListener('input', (e) => { if (rename && e.target.classList.contains('rename')) rename.value = e.target.value; });
 document.addEventListener('focusout', (e) => { if (!rendering && e.target.classList?.contains('rename')) commitRename(); });
 
+// The nearest tile in the row below (dir 1) or above (-1).
+function tileBelow(tile, dir) {
+  const mid = (r) => r.left + r.width / 2;
+  const from = tile.getBoundingClientRect();
+  let best = null, score = Infinity;
+  for (const x of document.querySelectorAll('.tile')) {
+    const r = x.getBoundingClientRect();
+    const dy = dir > 0 ? r.top - from.bottom : from.top - r.bottom;
+    if (dy < 0) continue;
+    const d = dy * 10 + Math.abs(mid(r) - mid(from));   // the next row first, then the closest in it
+    if (d < score) { score = d; best = x; }
+  }
+  return best;
+}
+
 document.addEventListener('keydown', (e) => {
   if (e.target.classList?.contains('rename')) {
     if (e.key === 'Enter') commitRename();
@@ -377,6 +420,12 @@ document.addEventListener('keydown', (e) => {
   if (tile && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
     const all = [...document.querySelectorAll('.tile')];
     all[all.indexOf(tile) + (e.key === 'ArrowRight' ? 1 : -1)]?.focus();
+    return;
+  }
+  if (tile && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    e.preventDefault();
+    const next = tileBelow(tile, e.key === 'ArrowDown' ? 1 : -1);
+    if (next) next.focus(); else if (e.key === 'ArrowUp') search.focus();
     return;
   }
   // Type anywhere on the home page to search.
